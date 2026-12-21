@@ -3,46 +3,47 @@
 import clsx from "clsx";
 import React from "react";
 
-interface ButtonProps {
-  type?: "button" | "submit" | "reset" | undefined;
-  fullwidth?: boolean;
-  children: React.ReactNode;
-  onclick?: () => void;
-  secondary?: boolean;
-  danger?: boolean;
-  disabled?: boolean;
-}
-
-const Button = ({
-  children,
-  danger,
-  disabled,
-  fullwidth,
-  onclick,
-  secondary,
-  type,
-}: ButtonProps) => {
-  return (
-    <button
-      onClick={onclick}
-      type={type}
-      disabled={disabled}
-      className={clsx(
-        `y2 focus-visible: focus-visible: flex justify-center rounded-md px-3 py-2 text-sm
-        font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2`,
-        disabled && "cursor-default opacity-50",
-        fullwidth && "w-full",
-        secondary ? "text-gray-900" : "text-white",
-        danger &&
-          "bg-rose-500 hover:bg-rose-600 focus-visible:outline-rose-600",
-        !secondary &&
-          !danger &&
-          "bg-sky-500 hover:bg-sky-600 focus-visible:outline-sky-600",
-      )}
-    >
-      {children}
-    </button>
-  );
+type Props = React.ButtonHTMLAttributes<HTMLButtonElement> & {
+  variant?: "primary" | "secondary" | "danger";
+  fullWidth?: boolean;
+  loading?: boolean;
 };
+
+export const Spinner = () => (
+  <span
+    className="h-4 w-4 animate-spin rounded-full border-2 border-current border-r-transparent"
+    aria-hidden="true"
+  />
+);
+
+// type defaults to "button" so a button only submits a form when asked to
+const Button = ({
+  variant = "primary",
+  type = "button",
+  fullWidth,
+  loading,
+  disabled,
+  className,
+  children,
+  ...props
+}: Props) => (
+  <button
+    type={type}
+    disabled={disabled || loading}
+    className={clsx(
+      "inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl px-4 text-sm font-semibold transition active:scale-[0.98] disabled:pointer-events-none disabled:opacity-60",
+      fullWidth && "w-full",
+      variant === "primary" && "bg-accent text-accent-ink hover:opacity-90",
+      variant === "secondary" &&
+        "border border-line bg-surface text-ink hover:bg-raised",
+      variant === "danger" && "bg-danger text-danger-ink hover:opacity-90",
+      className,
+    )}
+    {...props}
+  >
+    {loading && <Spinner />}
+    {children}
+  </button>
+);
 
 export default Button;

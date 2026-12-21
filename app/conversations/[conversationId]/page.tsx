@@ -6,33 +6,31 @@ import Header from "./components/Header";
 import Body from "./components/Body";
 import Form from "./components/Form";
 
-type Props = {};
-
 interface IParams {
   conversationId: string;
 }
 
 const page = async ({ params }: { params: IParams }) => {
-  const conversation = await getConversationById(params.conversationId);
-  const messages = await getMessages(params.conversationId);
-
-  if (!conversation) {
-    return (
-      <div className="h-full lg:pl-80">
-        <div className="flex h-full flex-col">
-          <EmptyState />
-        </div>
-      </div>
-    );
-  }
+  const [conversation, messages] = await Promise.all([
+    getConversationById(params.conversationId),
+    getMessages(params.conversationId),
+  ]);
 
   return (
-    <div className="h-full lg:pl-80">
-      <div className="flex h-full flex-col">
-        <Header conversation={conversation} />
-        <Body initialMessages={messages} />
-        <Form />
-      </div>
+    <div className="flex h-full flex-col lg:pl-80">
+      {conversation ? (
+        <>
+          <Header conversation={conversation} />
+          <Body initialMessages={messages} isGroup={!!conversation.isGroup} />
+          <Form />
+        </>
+      ) : (
+        <EmptyState
+          title="Conversation not found"
+          text="It may have been deleted, or you're not part of it."
+          action={{ label: "Back to chats", href: "/conversations" }}
+        />
+      )}
     </div>
   );
 };

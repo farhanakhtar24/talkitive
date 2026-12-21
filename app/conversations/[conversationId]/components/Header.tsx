@@ -1,17 +1,18 @@
 "use client";
-import Avatar from "@/app/components/Avatar";
-import useOtherUser from "@/app/hooks/useOtherUser";
-import { Conversation, User } from "@prisma/client";
+import { Conversation } from "@prisma/client";
 import Link from "next/link";
-import React, { useMemo, useState } from "react";
-import { HiChevronLeft, HiEllipsisHorizontal } from "react-icons/hi2";
-import ProfileDrawer from "./ProfileDrawer";
+import React, { useState } from "react";
+import { HiChevronLeft, HiOutlineInformationCircle } from "react-icons/hi2";
+import Avatar from "@/app/components/Avatar";
 import AvatarGroup from "@/app/components/AvatarGroup";
 import useActiveList from "@/app/hooks/useActiveList";
+import useOtherUser from "@/app/hooks/useOtherUser";
+import { SafeUser } from "@/app/libs/safeUser";
+import ProfileDrawer from "./ProfileDrawer";
 
 type Props = {
   conversation: Conversation & {
-    users: User[];
+    users: SafeUser[];
   };
 };
 
@@ -19,48 +20,51 @@ const Header = ({ conversation }: Props) => {
   const otherUser = useOtherUser(conversation);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const { members } = useActiveList();
-  const isActive = members.indexOf(otherUser?.email!) !== -1;
-  const statusText = useMemo(() => {
-    if (conversation.isGroup) {
-      return `${conversation.users.length} members`;
-    }
+  const isActive = !!otherUser?.email && members.includes(otherUser.email);
 
-    return isActive ? "Active" : "Offline";
-  }, [conversation, isActive]);
+  const title = conversation.name || otherUser?.name || "Deleted user";
+  const status = conversation.isGroup
+    ? `${conversation.users.length} members`
+    : isActive
+      ? "Online"
+      : "Offline";
 
   return (
     <>
       <ProfileDrawer
         data={conversation}
+        title={title}
+        status={status}
         isOpen={drawerOpen}
         onClose={() => setDrawerOpen(false)}
       />
-      <div className="flex w-full items-center justify-between border-b-[1px] bg-white px-4 py-3 shadow-sm sm:px-4 lg:px-6">
-        <div className="flex items-center gap-3">
-          <Link
-            href="/conversations"
-            className="block cursor-pointer text-sky-500 transition hover:text-sky-600 lg:hidden"
-          >
-            <HiChevronLeft size={32} />
-          </Link>
-          {conversation.isGroup ? (
-            <AvatarGroup users={conversation.users} />
-          ) : (
-            <Avatar user={otherUser} />
-          )}
-          <div className="flex flex-col font-medium">
-            <div>{conversation.name || otherUser.name}</div>
-            <div className="text-sm font-light text-neutral-500">
-              {statusText}
-            </div>
-          </div>
+      <header className="flex items-center gap-3 border-b border-line bg-surface px-3 py-3 lg:px-6">
+        <Link
+          href="/conversations"
+          className="icon-button lg:hidden"
+          aria-label="Back to chats"
+        >
+          <HiChevronLeft className="h-6 w-6" />
+        </Link>
+        {conversation.isGroup ? (
+          <AvatarGroup users={conversation.users} />
+        ) : (
+          <Avatar user={otherUser} />
+        )}
+        <div className="min-w-0 flex-1">
+          <h1 className="truncate font-semibold">{title}</h1>
+          <p className="text-sm text-muted">{status}</p>
         </div>
-        <HiEllipsisHorizontal
-          size={32}
+        <button
+          type="button"
           onClick={() => setDrawerOpen(true)}
-          className="cursor-pointer text-sky-500 transition hover:text-sky-600"
-        />
-      </div>
+          className="icon-button"
+          aria-label="Chat details"
+          title="Chat details"
+        >
+          <HiOutlineInformationCircle className="h-6 w-6" />
+        </button>
+      </header>
     </>
   );
 };

@@ -1,17 +1,29 @@
+import Link from "next/link";
 import React from "react";
+import Logo from "./Logo";
 
-type Props = {};
-
-const EmptyState = (props: Props) => {
-  return (
-    <div className="flex h-full items-center justify-center bg-gray-100 px-4 py-4 sm:px-6 lg:px-8">
-      <div className="flex flex-col items-center text-center">
-        <h3 className="mt-2 text-2xl font-semibold text-gray-900">
-          Select a chat and start a new conversation
-        </h3>
-      </div>
-    </div>
-  );
+type Props = {
+  title: string;
+  text: string;
+  action?: { label: string; href: string };
 };
+
+const EmptyState = ({ title, text, action }: Props) => (
+  <div className="flex h-full items-center justify-center px-6">
+    <div className="flex max-w-xs flex-col items-center text-center">
+      <Logo className="h-12 w-12" />
+      <h2 className="mt-5 font-display text-xl font-semibold">{title}</h2>
+      <p className="mt-1.5 text-[15px] leading-relaxed text-muted">{text}</p>
+      {action && (
+        <Link
+          href={action.href}
+          className="mt-5 inline-flex min-h-[44px] items-center rounded-xl bg-accent px-4 text-sm font-semibold text-accent-ink transition hover:opacity-90"
+        >
+          {action.label}
+        </Link>
+      )}
+    </div>
+  </div>
+);
 
 export default EmptyState;

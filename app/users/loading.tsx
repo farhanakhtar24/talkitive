@@ -1,10 +1,11 @@
-import React from "react";
-import LoadingModal from "../components/LoadingModal";
+import PageLoader from "../components/PageLoader";
 
-type Props = {};
-
-const loading = (props: Props) => {
-  return <LoadingModal />;
+const loading = () => {
+  return (
+    <div className="h-full lg:pl-80">
+      <PageLoader />
+    </div>
+  );
 };
 
 export default loading;

@@ -1,63 +1,61 @@
 "use client";
 import { Dialog, Transition } from "@headlessui/react";
 import React, { Fragment } from "react";
-import { IoClose } from "react-icons/io5";
+import { HiXMark } from "react-icons/hi2";
 
 type Props = {
   isOpen?: boolean;
   onClose: () => void;
+  title?: string;
   children: React.ReactNode;
 };
 
-const Modal = ({ isOpen, children, onClose }: Props) => {
-  return (
-    <Transition.Root show={isOpen} as={Fragment}>
-      <Dialog as="div" className="relative z-50" onClose={onClose}>
-        <Transition.Child
-          as={Fragment}
-          enter="ease-out duration-500"
-          enterFrom="opacity-0"
-          enterTo="opacity-100"
-          leave="ease-in duration-500"
-          leaveFrom="opacity-100"
-          leaveTo="opacity-0"
-        >
-          <div className="fixed inset-0 bg-gray-500 bg-opacity-75 transition-opacity" />
-        </Transition.Child>
-        <div className="fixed inset-0 z-10 overflow-y-auto">
-          <div className="flex min-h-full items-center justify-center p-4 text-center sm:p-0">
-            <Transition.Child
-              as={Fragment}
-              enter="ease-out duration-300"
-              enterFrom="opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95"
-              enterTo="opacity-100 translate-y-0 sm:scale-100"
-              leave="ease-in duration-200"
-              leaveFrom="opacity-100 translate-y-0 sm:scale-100"
-              leaveTo="opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95"
-            >
-              <Dialog.Panel
-                className="relative w-full transform overflow-hidden rounded-lg bg-white px-4 pb-4
-            text-left shadow-xl transition-all sm:my-8 sm:w-full sm:max-w-lg sm:p-6"
-              >
-                <div className="absolute right-0 top-0 z-10 hidden pr-4 pt-4 sm:block">
-                  <button
-                    type="button"
-                    className="rounded-md bg-white text-gray-400 hover:text-gray-500 focus:outline-none
-                  focus:ring-2 focus:ring-sky-500 focus:ring-offset-2"
-                    onClick={onClose}
-                  >
-                    <span className="sr-only">Close</span>
-                    <IoClose className="h-6 w-6" />
-                  </button>
-                </div>
-                {children}
-              </Dialog.Panel>
-            </Transition.Child>
-          </div>
+const Modal = ({ isOpen = false, title, children, onClose }: Props) => (
+  <Transition.Root show={isOpen} as={Fragment}>
+    <Dialog as="div" className="relative z-50" onClose={onClose}>
+      <Transition.Child
+        as={Fragment}
+        enter="ease-out duration-200"
+        enterFrom="opacity-0"
+        enterTo="opacity-100"
+        leave="ease-in duration-150"
+        leaveFrom="opacity-100"
+        leaveTo="opacity-0"
+      >
+        <div className="fixed inset-0 bg-black/50" />
+      </Transition.Child>
+      <div className="fixed inset-0 z-10 overflow-y-auto">
+        <div className="flex min-h-full items-end justify-center sm:items-center sm:p-4">
+          <Transition.Child
+            as={Fragment}
+            enter="ease-out duration-200"
+            enterFrom="opacity-0 translate-y-6 sm:translate-y-0 sm:scale-95"
+            enterTo="opacity-100 translate-y-0 sm:scale-100"
+            leave="ease-in duration-150"
+            leaveFrom="opacity-100 translate-y-0 sm:scale-100"
+            leaveTo="opacity-0 translate-y-6 sm:translate-y-0 sm:scale-95"
+          >
+            <Dialog.Panel className="w-full rounded-t-3xl border border-line bg-surface p-6 shadow-2xl sm:max-w-md sm:rounded-3xl">
+              <div className="mb-5 flex items-center justify-between gap-4">
+                <Dialog.Title className="font-display text-xl font-semibold">
+                  {title}
+                </Dialog.Title>
+                <button
+                  type="button"
+                  className="icon-button -mr-2 -mt-1"
+                  onClick={onClose}
+                  aria-label="Close"
+                >
+                  <HiXMark className="h-5 w-5" />
+                </button>
+              </div>
+              {children}
+            </Dialog.Panel>
+          </Transition.Child>
         </div>
-      </Dialog>
-    </Transition.Root>
-  );
-};
+      </div>
+    </Dialog>
+  </Transition.Root>
+);
 
 export default Modal;

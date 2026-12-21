@@ -1,11 +1,13 @@
-import { Conversation, Message, User } from "@prisma/client";
+import { Conversation, Message } from "@prisma/client";
+import { SafeUser } from "@/app/libs/safeUser";
 
 export type FullMessageType = Message & {
-  sender: User;
-  seen: User[];
+  sender?: SafeUser;
+  seen: SafeUser[];
+  clientId?: string;
 };
 
 export type FullConversationType = Conversation & {
-  users: User[];
+  users: SafeUser[];
   messages: FullMessageType[];
 };

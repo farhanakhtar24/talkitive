@@ -1,19 +1,16 @@
-"use client";
-
-import clsx from "clsx";
-import useConversation from "../hooks/useConversation";
+import React from "react";
 import EmptyState from "../components/EmptyState";
 
-const Home = () => {
-  const { isOpen } = useConversation();
-
+const page = () => {
   return (
-    <div
-      className={clsx("h-full lg:block lg:pl-80", isOpen ? "block" : "hidden")}
-    >
-      <EmptyState />
+    <div className="hidden h-full lg:block lg:pl-80">
+      <EmptyState
+        title="Your chats live here"
+        text="Open one from the list, or find someone new to talk to."
+        action={{ label: "Find people", href: "/users" }}
+      />
     </div>
   );
 };
 
-export default Home;
+export default page;

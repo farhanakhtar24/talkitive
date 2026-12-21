@@ -3,10 +3,13 @@
 import React from "react";
 import { Toaster } from "react-hot-toast";
 
-type Props = {};
-
-const ToasterContext = (props: Props) => {
-  return <Toaster />;
-};
+const ToasterContext = () => (
+  <Toaster
+    toastOptions={{
+      className:
+        "!rounded-xl !border !border-line !bg-surface !text-sm !text-ink !shadow-lg",
+    }}
+  />
+);
 
 export default ToasterContext;

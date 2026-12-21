@@ -1,7 +1,8 @@
 import React from "react";
-import DesktopSidebar from "./DesktopSidebar";
-import MobileFooter from "./MobileFooter";
 import getCurrentUser from "@/app/actions/getCurrentUser";
+import { CurrentUserProvider } from "@/app/context/CurrentUserContext";
+import Navigation from "./Navigation";
+import SessionExpired from "./SessionExpired";
 
 type Props = {
   children: React.ReactNode;
@@ -10,12 +11,13 @@ type Props = {
 const SideBar = async ({ children }: Props) => {
   const currentUser = await getCurrentUser();
 
+  if (!currentUser) return <SessionExpired />;
+
   return (
-    <div className="h-full">
-      <DesktopSidebar currentUser={currentUser!} />
-      <MobileFooter />
-      <main className="h-full lg:pl-20">{children}</main>
-    </div>
+    <CurrentUserProvider user={currentUser}>
+      <Navigation />
+      <main className="h-dvh lg:pl-20">{children}</main>
+    </CurrentUserProvider>
   );
 };
 

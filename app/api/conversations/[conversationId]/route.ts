@@ -1,7 +1,10 @@
-import getCurrentUser from "@/app/actions/getCurrentUser";
 import { NextResponse } from "next/server";
+import getCurrentUser from "@/app/actions/getCurrentUser";
+import { userChannel } from "@/app/libs/channels";
+import { errorResponse } from "@/app/libs/parseBody";
 import prisma from "@/app/libs/prismaDb";
-import { pusherServer } from "@/app/libs/pusher";
+import { push } from "@/app/libs/push";
+import { isObjectId } from "@/app/libs/schemas";
 
 interface IParams {
   conversationId: string;
@@ -9,50 +12,36 @@ interface IParams {
 
 export async function DELETE(
   request: Request,
-  { params }: { params: IParams },
+  { params: { conversationId } }: { params: IParams },
 ) {
   try {
-    const { conversationId } = params;
     const currentUser = await getCurrentUser();
-    if (!currentUser) {
-      return new NextResponse("Unauthorized", { status: 401 });
-    }
+    if (!currentUser) return errorResponse("Please sign in again", 401);
 
-    const existingConversation = await prisma.conversation.findUnique({
-      where: {
-        id: conversationId,
-      },
-      include: {
-        users: true,
-      },
+    const conversation =
+      isObjectId(conversationId) &&
+      (await prisma.conversation.findFirst({
+        where: { id: conversationId, userIds: { has: currentUser.id } },
+        select: { id: true, userIds: true },
+      }));
+
+    if (!conversation) return errorResponse("Conversation not found", 404);
+
+    await prisma.conversation.deleteMany({
+      where: { id: conversationId, userIds: { has: currentUser.id } },
     });
 
-    if (!existingConversation) {
-      return new NextResponse("Invalid Id", { status: 400 });
-    }
+    await Promise.all(
+      conversation.userIds.map((userId) =>
+        push(userChannel(userId), "conversation:remove", {
+          id: conversationId,
+        }),
+      ),
+    );
 
-    const deletedConversation = await prisma.conversation.deleteMany({
-      where: {
-        id: conversationId,
-        userIds: {
-          hasSome: [currentUser.id],
-        },
-      },
-    });
-
-    existingConversation.users.forEach((user) => {
-      if (user.email) {
-        pusherServer.trigger(
-          user.email,
-          "conversation:remove",
-          existingConversation,
-        );
-      }
-    });
-
-    return NextResponse.json(deletedConversation);
-  } catch (error: any) {
-    console.log(error, `Error deleting conversation`);
-    return new NextResponse("Internal Error", { status: 500 });
+    return NextResponse.json({ id: conversationId });
+  } catch (error) {
+    console.error("Deleting conversation failed", error);
+    return errorResponse("Something went wrong. Please try again.", 500);
   }
 }

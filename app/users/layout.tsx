@@ -1,11 +1,12 @@
 import { Metadata } from "next";
+import getCurrentUser from "../actions/getCurrentUser";
 import getUsers from "../actions/getUsers";
 import SideBar from "../components/SideBar/SideBar";
 import UserList from "./components/UserList";
 
 export const metadata: Metadata = {
-  title: "Users || Talkitive",
-  description: "Users page of Talkitive chat app",
+  title: "People | Talkitive",
+  description: "People on Talkitive",
 };
 
 export default async function UsersLayout({
@@ -13,7 +14,9 @@ export default async function UsersLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const users = await getUsers();
+  // SideBar also needs the current user, so load it alongside the list
+  const [users] = await Promise.all([getUsers(), getCurrentUser()]);
+
   return (
     <SideBar>
       <UserList items={users} />

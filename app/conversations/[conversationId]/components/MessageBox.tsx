@@ -1,71 +1,110 @@
 "use client";
-import Avatar from "@/app/components/Avatar";
-import { FullMessageType } from "@/app/types";
-import { Message } from "@prisma/client";
 import clsx from "clsx";
-import { format } from "date-fns";
-import { useSession } from "next-auth/react";
 import Image from "next/image";
 import React, { useState } from "react";
+import Avatar from "@/app/components/Avatar";
+import LocalTime from "@/app/components/LocalTime";
+import { useCurrentUser } from "@/app/context/CurrentUserContext";
+import { FullMessageType } from "@/app/types";
 import ImageModal from "./ImageModal";
 
 type Props = {
-  isLast?: boolean;
   data: FullMessageType;
+  isGroup: boolean;
+  // Position within a run of messages from the same person
+  isFirst: boolean;
+  isLast: boolean;
+  isNewest: boolean;
+  animate: boolean;
 };
 
-const MessageBox = ({ data, isLast }: Props) => {
-  const session = useSession();
-  const [imageModalOpen, setImageModalOpen] = useState(false);
+const MessageBox = ({
+  data,
+  isGroup,
+  isFirst,
+  isLast,
+  isNewest,
+  animate,
+}: Props) => {
+  const currentUser = useCurrentUser();
+  const [imageOpen, setImageOpen] = useState(false);
 
-  const isOwn = session?.data?.user?.email === data?.sender?.email;
-  const seenList = (data?.seen || [])
-    .filter((user) => user?.email !== data?.sender?.email)
-    .map((user) => user.name)
-    .join(", ");
+  const isOwn = data.senderId === currentUser.id;
+  const isSending = !!data.clientId && data.id === data.clientId;
+  const seenBy = data.seen.filter(({ id }) => id !== data.senderId);
 
-  const container = clsx("flex gap-3 p-4", isOwn && "justify-end");
-  const avatar = clsx(isOwn && "order-2");
-  const body = clsx("flex flex-col gap-2", isOwn && "items-end");
-  const message = clsx(
-    "text-sm w-fit overflow-hidden",
-    isOwn ? "bg-sky-500 text-white" : "bg-gray-100",
-    data.image ? "rounded-md p-0" : "rounded-full py-2 px-3",
-  );
+  const receipt = isSending
+    ? "Sending"
+    : !seenBy.length
+      ? "Sent"
+      : isGroup
+        ? `Seen by ${seenBy.map(({ name }) => name).join(", ")}`
+        : "Seen";
 
   return (
-    <div className={container}>
-      <div className={avatar}>
-        <Avatar user={data.sender} />
-      </div>
-      <div className={body}>
-        <div className="flex items-center gap-1">
-          <div className="text-sm text-gray-500">{data.sender?.name}</div>
-          <div className="text-xs text-gray-400">
-            {format(new Date(data.createdAt), "p")}
-          </div>
+    <div
+      className={clsx(
+        "flex items-end gap-2",
+        animate && "animate-rise",
+        isOwn && "justify-end",
+        isFirst ? "mt-4" : "mt-1",
+      )}
+    >
+      {!isOwn && (
+        <div className="w-8 shrink-0">
+          {isLast && <Avatar user={data.sender} size="sm" showStatus={false} />}
         </div>
-        <div className={message}>
-          <ImageModal
-            src={data.image}
-            isOpen={imageModalOpen}
-            onClose={() => setImageModalOpen(false)}
-          />
-          {data.image ? (
-            <Image
-              onClick={() => setImageModalOpen(true)}
-              alt="image"
-              height={288}
-              width={288}
+      )}
+      <div
+        className={clsx(
+          "flex max-w-[80%] flex-col sm:max-w-[65%]",
+          isOwn ? "items-end" : "items-start",
+        )}
+      >
+        {isFirst && !isOwn && isGroup && (
+          <p className="mb-1 px-3 text-xs font-medium text-muted">
+            {data.sender?.name ?? "Deleted user"}
+          </p>
+        )}
+        {data.image ? (
+          <>
+            <button
+              type="button"
+              onClick={() => setImageOpen(true)}
+              className="overflow-hidden rounded-2xl"
+              aria-label="View photo"
+            >
+              <Image
+                alt=""
+                height={288}
+                width={288}
+                src={data.image}
+                className="h-auto max-h-80 w-72 max-w-full object-cover"
+              />
+            </button>
+            <ImageModal
               src={data.image}
-              className="translate cursor-pointer rounded-md object-cover transition hover:scale-110"
+              isOpen={imageOpen}
+              onClose={() => setImageOpen(false)}
             />
-          ) : (
-            <div>{data.body}</div>
-          )}
-        </div>
-        {isLast && isOwn && seenList.length > 0 && (
-          <div className="text-xs font-light text-gray-500">{`Seen by ${seenList}`}</div>
+          </>
+        ) : (
+          <p
+            className={clsx(
+              "max-w-full whitespace-pre-wrap break-words rounded-[20px] px-4 py-2.5 text-[15px] leading-snug transition-opacity",
+              isOwn ? "bg-bubble text-bubble-ink" : "bg-raised text-ink",
+              isLast && (isOwn ? "rounded-br-md" : "rounded-bl-md"),
+              isSending && "opacity-60",
+            )}
+          >
+            {data.body}
+          </p>
+        )}
+        {isLast && (
+          <p className="mt-1 px-1 text-xs text-muted">
+            <LocalTime date={data.createdAt} />
+            {isOwn && isNewest && ` · ${receipt}`}
+          </p>
         )}
       </div>
     </div>

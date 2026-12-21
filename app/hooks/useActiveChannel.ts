@@ -1,48 +1,38 @@
-import { useEffect, useState } from "react";
-import useActiveList from "./useActiveList";
-import { Channel, Members } from "pusher-js";
+import { useSession } from "next-auth/react";
+import { Members } from "pusher-js";
+import { useEffect } from "react";
+import { PRESENCE_CHANNEL } from "../libs/channels";
 import { pusherClient } from "../libs/pusher";
+import useActiveList from "./useActiveList";
 
+type Member = { id: string };
+
+// Joins the online list once signed in, and leaves it on sign-out
 const useActiveChannel = () => {
+  const { status } = useSession();
   const { set, remove, add } = useActiveList();
-  const [activeChannel, setActiveChannel] = useState<Channel | null>(null);
 
   useEffect(() => {
-    let channel = activeChannel;
+    if (status !== "authenticated") return;
 
-    if (!channel) {
-      channel = pusherClient.subscribe("presence-messenger");
-      setActiveChannel(channel);
-    }
+    const channel = pusherClient.subscribe(PRESENCE_CHANNEL);
 
-    // used to check for active users
     channel.bind("pusher:subscription_succeeded", (members: Members) => {
-      const initialMembers: string[] = [];
-
-      members.each((member: Record<string, any>) =>
-        initialMembers.push(member.id),
-      );
-
-      set(initialMembers);
+      const ids: string[] = [];
+      members.each((member: Member) => ids.push(member.id));
+      set(ids);
     });
-
-    // used to add new users
-    channel.bind("pusher:member_added", (member: Record<string, any>) => {
-      add(member.id);
-    });
-
-    // used to remove users
-    channel.bind("pusher:member_removed", (member: Record<string, any>) => {
-      remove(member.id);
-    });
+    channel.bind("pusher:member_added", (member: Member) => add(member.id));
+    channel.bind("pusher:member_removed", (member: Member) =>
+      remove(member.id),
+    );
 
     return () => {
-      if (activeChannel) {
-        pusherClient.unsubscribe("presence-messenger");
-        setActiveChannel(null);
-      }
+      channel.unbind();
+      pusherClient.unsubscribe(PRESENCE_CHANNEL);
+      set([]);
     };
-  }, [activeChannel, add, remove, set]);
+  }, [status, add, remove, set]);
 };
 
 export default useActiveChannel;

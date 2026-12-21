@@ -12,6 +12,9 @@ export const authOptions: NextAuthOptions = {
     GithubProvider({
       clientId: process.env.GITHUB_CLIENT_ID as string,
       clientSecret: process.env.GITHUB_CLIENT_SECRET as string,
+      // GitHub sends an `iss` param on the callback; next-auth 4.24.5 has no
+      // default issuer to validate it against, so sign-in fails without this.
+      issuer: "https://github.com/login/oauth",
     }),
     GoogleProvider({
       clientId: process.env.GOOGLE_CLIENT_ID as string,
@@ -28,10 +31,10 @@ export const authOptions: NextAuthOptions = {
           throw new Error("Invalid credentials");
         }
 
-        const user = await prisma.user.findUnique({
-          where: {
-            email: credentials.email,
-          },
+        // New accounts store a lowercase email; older ones may not
+        const email = credentials.email.trim();
+        const user = await prisma.user.findFirst({
+          where: { email: { in: [email, email.toLowerCase()] } },
         });
 
         if (!user || !user?.hashedPassword) {
@@ -51,7 +54,9 @@ export const authOptions: NextAuthOptions = {
       },
     }),
   ],
-  debug: true,
+  pages: {
+    signIn: "/",
+  },
   session: {
     strategy: "jwt",
   },

@@ -1,43 +1,28 @@
 "use client";
-import useOtherUser from "@/app/hooks/useOtherUser";
-import { Conversation, User } from "@prisma/client";
-import { format } from "date-fns";
-import React, { Fragment, useMemo, useState } from "react";
 import { Dialog, Transition } from "@headlessui/react";
-import { IoClose, IoTrash } from "react-icons/io5";
+import { Conversation } from "@prisma/client";
+import { format } from "date-fns";
+import React, { Fragment, useState } from "react";
+import { HiOutlineTrash, HiXMark } from "react-icons/hi2";
 import Avatar from "@/app/components/Avatar";
-import ConfirmModal from "./ConfirmModal";
 import AvatarGroup from "@/app/components/AvatarGroup";
-import useActiveList from "@/app/hooks/useActiveList";
+import useOtherUser from "@/app/hooks/useOtherUser";
+import { SafeUser } from "@/app/libs/safeUser";
+import ConfirmModal from "./ConfirmModal";
 
 type Props = {
   data: Conversation & {
-    users: User[];
+    users: SafeUser[];
   };
+  title: string;
+  status: string;
   isOpen: boolean;
   onClose: () => void;
 };
 
-const ProfileDrawer = ({ data, isOpen, onClose }: Props) => {
+const ProfileDrawer = ({ data, title, status, isOpen, onClose }: Props) => {
   const otherUser = useOtherUser(data);
   const [confirmOpen, setConfirmOpen] = useState(false);
-
-  const { members } = useActiveList();
-  const isActive = members.indexOf(otherUser?.email!) !== -1;
-
-  const joinedData = useMemo(() => {
-    return format(new Date(otherUser.createdAt), "PP");
-  }, [otherUser.createdAt]);
-  const title = useMemo(() => {
-    return data.name || otherUser.name;
-  }, [data.name, otherUser.name]);
-  const statusText = useMemo(() => {
-    if (data.isGroup) {
-      return `${data.users.length} members`;
-    }
-
-    return isActive ? "Active" : "Offline";
-  }, [data, isActive]);
 
   return (
     <>
@@ -49,118 +34,92 @@ const ProfileDrawer = ({ data, isOpen, onClose }: Props) => {
         <Dialog as="div" className="relative z-50" onClose={onClose}>
           <Transition.Child
             as={Fragment}
-            enter="ease-out duration-500"
+            enter="ease-out duration-200"
             enterFrom="opacity-0"
             enterTo="opacity-100"
-            leave="ease-in duration-500"
+            leave="ease-in duration-150"
             leaveFrom="opacity-100"
             leaveTo="opacity-0"
           >
-            <div className="fixed inset-0 bg-black bg-opacity-40" />
+            <div className="fixed inset-0 bg-black/50" />
           </Transition.Child>
-
-          <div className="fixed inset-0 overflow-hidden">
-            <div className="absolute inset-0 overflow-hidden">
-              <div className="pointer-events-none fixed inset-y-0 right-0 flex max-w-full pl-10">
-                <Transition.Child
-                  as={Fragment}
-                  enter="transform transition ease-in-out duration-500"
-                  enterFrom="translate-x-full"
-                  enterTo="translate-x-0"
-                  leave="transform transition ease-in-out duration-500"
-                  leaveFrom="translate-x-0"
-                  leaveTo="translate-x-full"
+          <div className="fixed inset-y-0 right-0 flex w-full max-w-sm">
+            <Transition.Child
+              as={Fragment}
+              enter="transition ease-out duration-200"
+              enterFrom="translate-x-full"
+              enterTo="translate-x-0"
+              leave="transition ease-in duration-150"
+              leaveFrom="translate-x-0"
+              leaveTo="translate-x-full"
+            >
+              <Dialog.Panel className="flex w-full flex-col overflow-y-auto border-l border-line bg-surface p-6">
+                <button
+                  type="button"
+                  className="icon-button -mr-2 -mt-2 self-end"
+                  onClick={onClose}
+                  aria-label="Close"
                 >
-                  <Dialog.Panel className="pointer-events-auto w-screen max-w-md">
-                    <div className="flex h-full flex-col overflow-y-scroll bg-white py-6 shadow-xl">
-                      <div className="px-4 sm:px-6">
-                        <div className="flex items-start justify-end">
-                          <div className="ml-3 flex h-7 items-center">
-                            <button
-                              type="button"
-                              className="rounded-md bg-white text-gray-400 hover:text-gray-500 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2"
-                              onClick={onClose}
-                            >
-                              <span className="sr-only">Close panel</span>
-                              <IoClose size={24} aria-hidden="true" />
-                            </button>
-                          </div>
+                  <HiXMark className="h-5 w-5" />
+                </button>
+                <div className="flex flex-col items-center text-center">
+                  {data.isGroup ? (
+                    <AvatarGroup users={data.users} />
+                  ) : (
+                    <Avatar user={otherUser} size="lg" />
+                  )}
+                  <Dialog.Title className="mt-4 font-display text-xl font-semibold">
+                    {title}
+                  </Dialog.Title>
+                  <p className="text-sm text-muted">{status}</p>
+                </div>
+
+                {data.isGroup ? (
+                  <ul className="mt-8 space-y-1">
+                    {data.users.map((user) => (
+                      <li
+                        key={user.id}
+                        className="flex items-center gap-3 py-2"
+                      >
+                        <Avatar user={user} size="sm" />
+                        <div className="min-w-0">
+                          <p className="truncate text-[15px] font-medium">
+                            {user.name}
+                          </p>
+                          <p className="truncate text-sm text-muted">
+                            {user.email}
+                          </p>
                         </div>
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  otherUser && (
+                    <dl className="mt-8 space-y-4 text-[15px]">
+                      <div>
+                        <dt className="text-sm text-muted">Email</dt>
+                        <dd className="break-words">{otherUser.email}</dd>
                       </div>
-                      <div className="relative mt-6 flex-1 px-4 sm:px-6">
-                        <div className="flex flex-col items-center">
-                          <div className="mb-2">
-                            {data.isGroup ? (
-                              <AvatarGroup users={data.users} />
-                            ) : (
-                              <Avatar user={otherUser} />
-                            )}
-                          </div>
-                          <div>{title}</div>
-                          <div className="text-sm text-gray-500">
-                            {statusText}
-                          </div>
-                          <div className="my-8 flex gap-10">
-                            <div
-                              onClick={() => setConfirmOpen(true)}
-                              className="flex cursor-pointer flex-col items-center gap-3 hover:opacity-75"
-                            >
-                              <div className="flex h-10 w-10 items-center justify-center rounded-full bg-neutral-100">
-                                <IoTrash size={20} />
-                              </div>
-                              <div className="text-sm font-light text-neutral-600">
-                                Delete
-                              </div>
-                            </div>
-                          </div>
-                        </div>
-                        <div className="w-full pb-5 pt-5 sm:px-0 sm:pt-0">
-                          <dl className="space-y-8 px-4 sm:space-y-6 sm:px-6">
-                            {data.isGroup && (
-                              <div>
-                                <dt className="text-sm font-medium text-gray-500 sm:w-40 sm:flex-shrink-0">
-                                  Emails
-                                </dt>
-                                <dd className="mt-1 text-sm text-gray-900 sm:col-span-2">
-                                  {data.users
-                                    .map((user) => user.email)
-                                    .join(", ")}
-                                </dd>
-                              </div>
-                            )}
-                            {!data.isGroup && (
-                              <div>
-                                <dt className="text-sm font-medium text-gray-500 sm:w-40 sm:flex-shrink-0">
-                                  Email
-                                </dt>
-                                <dd className="mt-1 text-sm text-gray-900 sm:col-span-2">
-                                  {otherUser.email}
-                                </dd>
-                              </div>
-                            )}
-                            {!data.isGroup && (
-                              <>
-                                <hr />
-                                <div>
-                                  <dt className="text-sm font-medium text-gray-500 sm:w-40 sm:flex-shrink-0">
-                                    Joined
-                                  </dt>
-                                  <dd className="mt-1 text-sm text-gray-900 sm:col-span-2">
-                                    <time dateTime={joinedData}>
-                                      {joinedData}
-                                    </time>
-                                  </dd>
-                                </div>
-                              </>
-                            )}
-                          </dl>
-                        </div>
+                      <div>
+                        <dt className="text-sm text-muted">Joined</dt>
+                        <dd>
+                          {format(new Date(otherUser.createdAt), "d MMMM yyyy")}
+                        </dd>
                       </div>
-                    </div>
-                  </Dialog.Panel>
-                </Transition.Child>
-              </div>
-            </div>
+                    </dl>
+                  )
+                )}
+
+                <button
+                  type="button"
+                  onClick={() => setConfirmOpen(true)}
+                  className="mt-8 flex min-h-[44px] items-center gap-2 border-t border-line pt-6 text-sm font-semibold text-danger hover:underline"
+                >
+                  <HiOutlineTrash className="h-5 w-5" aria-hidden="true" />
+                  Delete conversation
+                </button>
+              </Dialog.Panel>
+            </Transition.Child>
           </div>
         </Dialog>
       </Transition.Root>

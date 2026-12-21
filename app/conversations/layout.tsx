@@ -1,12 +1,12 @@
 import { Metadata } from "next";
 import getConversations from "../actions/getConversations";
+import getUsers from "../actions/getUsers";
 import SideBar from "../components/SideBar/SideBar";
 import ConversationsList from "./components/ConversationsList";
-import getUsers from "../actions/getUsers";
 
 export const metadata: Metadata = {
-  title: "Conversations || Talkitive",
-  description: "Conversations page of Talkitive chat app",
+  title: "Chats | Talkitive",
+  description: "Your Talkitive conversations",
 };
 
 export default async function ConversationsLayout({
@@ -14,15 +14,15 @@ export default async function ConversationsLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const conversations = await getConversations();
-  const users = await getUsers();
+  const [conversations, users] = await Promise.all([
+    getConversations(),
+    getUsers(),
+  ]);
 
   return (
     <SideBar>
-      <div className="h-full">
-        <ConversationsList users={users} initialItems={conversations} />
-        {children}
-      </div>
+      <ConversationsList users={users} initialItems={conversations} />
+      {children}
     </SideBar>
   );
 }

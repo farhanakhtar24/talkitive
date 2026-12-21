@@ -1,15 +1,14 @@
 "use client";
 
-import { FullConversationType } from "@/app/types";
-import { useRouter } from "next/navigation";
-import React, { useCallback, useMemo } from "react";
-import { Conversation, Message, User } from "@prisma/client";
-import { format } from "date-fns";
-import { useSession } from "next-auth/react";
 import clsx from "clsx";
-import useOtherUser from "@/app/hooks/useOtherUser";
+import Link from "next/link";
+import React from "react";
 import Avatar from "@/app/components/Avatar";
 import AvatarGroup from "@/app/components/AvatarGroup";
+import LocalTime from "@/app/components/LocalTime";
+import { useCurrentUser } from "@/app/context/CurrentUserContext";
+import useOtherUser from "@/app/hooks/useOtherUser";
+import { FullConversationType } from "@/app/types";
 
 type Props = {
   data: FullConversationType;
@@ -17,56 +16,27 @@ type Props = {
 };
 
 const ConversationBox = ({ data, selected }: Props) => {
-  const router = useRouter();
-  const session = useSession();
+  const currentUser = useCurrentUser();
   const otherUser = useOtherUser(data);
 
-  const userEmail = useMemo(() => {
-    return session?.data?.user?.email;
-  }, [session?.data?.user?.email]);
+  const lastMessage = data.messages?.[data.messages.length - 1];
+  const isOwn = lastMessage?.senderId === currentUser.id;
+  const isUnread =
+    !!lastMessage && !isOwn && !lastMessage.seenIds.includes(currentUser.id);
 
-  const lastMessage = useMemo(() => {
-    const messages = data.messages || [];
-
-    return messages[messages.length - 1];
-  }, [data.messages]);
-
-  const handleClick = useCallback(() => {
-    router.push(`/conversations/${data.id}`);
-  }, [data.id, router]);
-
-  const hasSeen = useMemo(() => {
-    if (!lastMessage) {
-      return false;
-    }
-
-    const seenArray = lastMessage.seen || [];
-
-    if (!userEmail) {
-      return false;
-    }
-
-    return seenArray.filter((item) => item.email === userEmail).length !== 0;
-  }, [userEmail, lastMessage]);
-
-  const lastMessageText = useMemo(() => {
-    if (lastMessage?.image) {
-      return "Sent an image";
-    }
-
-    if (lastMessage?.body) {
-      return lastMessage.body;
-    }
-
-    return "Start a conversation";
-  }, [lastMessage]);
+  const preview = !lastMessage
+    ? "Say hello"
+    : `${isOwn ? "You: " : ""}${
+        lastMessage.image ? "Sent a photo" : lastMessage.body
+      }`;
 
   return (
-    <div
-      onClick={handleClick}
+    <Link
+      href={`/conversations/${data.id}`}
+      aria-current={selected ? "page" : undefined}
       className={clsx(
-        `relative flex w-full cursor-pointer items-center space-x-3 rounded-lg p-3 transition hover:bg-neutral-100`,
-        selected ? "bg-neutral-100" : "bg-white",
+        "flex items-center gap-3 rounded-2xl p-3 transition",
+        selected ? "bg-raised" : "hover:bg-raised/60",
       )}
     >
       {data.isGroup ? (
@@ -74,29 +44,34 @@ const ConversationBox = ({ data, selected }: Props) => {
       ) : (
         <Avatar user={otherUser} />
       )}
-      <div className="min-w-0 flex-1">
-        <div className="focus:outline-none">
-          <div className="mb-1 flex items-center justify-between">
-            <p className="text-sm font-medium text-gray-900">
-              {data.name || otherUser.name}
-            </p>
-            {lastMessage?.createdAt && (
-              <p className="text-xs font-light text-gray-400">
-                {format(new Date(lastMessage.createdAt), "p")}
-              </p>
-            )}
-          </div>
-          <p
+      <span className="min-w-0 flex-1">
+        <span className="flex items-baseline justify-between gap-2">
+          <span className="truncate text-[15px] font-semibold">
+            {data.name || otherUser?.name || "Deleted user"}
+          </span>
+          {lastMessage && (
+            <span className="shrink-0 text-xs text-muted">
+              <LocalTime date={lastMessage.createdAt} relative />
+            </span>
+          )}
+        </span>
+        <span className="mt-0.5 flex items-center justify-between gap-2">
+          <span
             className={clsx(
-              `truncate text-[11px]`,
-              hasSeen ? "text-gray-500" : "font-medium text-black",
+              "truncate text-sm",
+              isUnread ? "font-semibold text-ink" : "text-muted",
             )}
           >
-            {lastMessageText}
-          </p>
-        </div>
-      </div>
-    </div>
+            {preview}
+          </span>
+          {isUnread && (
+            <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-accent">
+              <span className="sr-only">Unread</span>
+            </span>
+          )}
+        </span>
+      </span>
+    </Link>
   );
 };
 
