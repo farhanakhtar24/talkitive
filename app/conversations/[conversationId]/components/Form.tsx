@@ -71,7 +71,7 @@ const Form = () => {
       <div className="mx-auto flex max-w-3xl items-end gap-1 rounded-3xl border border-line bg-canvas p-1.5 transition focus-within:border-muted">
         <CldUploadButton
           options={{ maxFiles: 1 }}
-          onUpload={(result: any) => {
+          onSuccess={(result: any) => {
             if (result?.info?.secure_url) {
               send({ image: result.info.secure_url });
             }

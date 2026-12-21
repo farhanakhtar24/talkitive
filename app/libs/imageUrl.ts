@@ -1,4 +1,4 @@
-// Keep in sync with images.domains in next.config.js. next/image throws on any
+// Keep in sync with images.remotePatterns in next.config.js. next/image throws on any
 // other host, so one bad URL would break the page for everyone who sees it.
 const ALLOWED_IMAGE_HOSTS = [
   "res.cloudinary.com",

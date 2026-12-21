@@ -10,10 +10,11 @@ interface IParams {
   conversationId: string;
 }
 
-const page = async ({ params }: { params: IParams }) => {
+const page = async ({ params }: { params: Promise<IParams> }) => {
+  const { conversationId } = await params;
   const [conversation, messages] = await Promise.all([
-    getConversationById(params.conversationId),
-    getMessages(params.conversationId),
+    getConversationById(conversationId),
+    getMessages(conversationId),
   ]);
 
   return (

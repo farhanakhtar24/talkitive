@@ -66,7 +66,7 @@ const SettingsModal = ({ onClose, isOpen }: Props) => {
           <p className="truncate text-sm text-muted">{currentUser.email}</p>
           <CldUploadButton
             options={{ maxFiles: 1 }}
-            onUpload={(result: any) => {
+            onSuccess={(result: any) => {
               if (result?.info?.secure_url) {
                 setValue("image", result.info.secure_url);
               }
