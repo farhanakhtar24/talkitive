@@ -13,9 +13,10 @@ interface IParams {
 
 export async function POST(
   request: Request,
-  { params: { conversationId } }: { params: IParams },
+  { params }: { params: Promise<IParams> },
 ) {
   try {
+    const { conversationId } = await params;
     const currentUser = await getCurrentUser();
     if (!currentUser) return errorResponse("Please sign in again", 401);
     if (!isObjectId(conversationId)) {
